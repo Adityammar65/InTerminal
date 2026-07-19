@@ -5,6 +5,154 @@ export default class VirtualFS {
     this.current = this.root;
 
     this.path = [];
+
+    this.changeDirectory("/Users/InTerminal");
+
+    this.defaultOwner = "InTerminal";
+  }
+
+  createMetadata(type, size = 0) {
+    const now = new Date();
+
+    return {
+      type,
+
+      size,
+
+      owner: this.defaultOwner,
+
+      attributes: {
+        archive: type === "file",
+        directory: type === "directory",
+        hidden: false,
+        system: false,
+        readonly: false,
+      },
+
+      createdAt: now,
+      modifiedAt: now,
+      accessedAt: now,
+
+      streams: [],
+    };
+  }
+
+  touch(item) {
+    item.accessedAt = new Date();
+  }
+
+  update(item) {
+    item.modifiedAt = new Date();
+  }
+
+  getCurrentDirectory() {
+    return this.current;
+  }
+
+  exists(name) {
+    return !!this.current.children?.[name];
+  }
+
+  get(name) {
+    return this.current.children?.[name] ?? null;
+  }
+
+  list(options = {}) {
+    const {
+      recursive = false,
+      lowercase = false,
+      bare = false,
+      wide = false,
+      sort = "name",
+      reverse = false,
+      attributes = null,
+    } = options;
+
+    const output = [];
+
+    const walk = (directory, path) => {
+      let entries = Object.entries(directory.children || {}).map(
+        ([name, item]) => ({
+          name,
+          ...item,
+        }),
+      );
+
+      if (attributes) {
+        entries = entries.filter((item) => {
+          switch (attributes.toLowerCase()) {
+            case "d":
+              return item.type === "directory";
+
+            case "h":
+              return item.attributes?.hidden;
+
+            case "s":
+              return item.attributes?.system;
+
+            case "r":
+              return item.attributes?.readonly;
+
+            case "a":
+              return item.attributes?.archive;
+
+            default:
+              return true;
+          }
+        });
+      }
+
+      entries.sort((a, b) => {
+        switch (sort) {
+          case "size":
+            return a.size - b.size;
+
+          case "date":
+            return (
+              new Date(a.modifiedAt).getTime() -
+              new Date(b.modifiedAt).getTime()
+            );
+
+          case "type":
+            return a.type.localeCompare(b.type);
+
+          case "name":
+          default:
+            return a.name.localeCompare(b.name);
+        }
+      });
+
+      if (reverse) {
+        entries.reverse();
+      }
+
+      if (recursive) {
+        output.push({
+          type: "header",
+          path,
+        });
+      }
+
+      entries.forEach((item) => {
+        output.push({
+          ...item,
+
+          displayName: lowercase ? item.name.toLowerCase() : item.name,
+
+          bare,
+
+          wide,
+        });
+
+        if (recursive && item.type === "directory") {
+          walk(item, `${path}\\${item.name}`);
+        }
+      });
+    };
+
+    walk(this.current, this.pwd());
+
+    return output;
   }
 
   pwd() {
@@ -15,53 +163,55 @@ export default class VirtualFS {
     return `C:\\${this.path.join("\\")}`;
   }
 
-  list() {
-    return Object.entries(this.current.children || {}).map(([name, item]) => ({
-      name,
-      type: item.type,
-      ...item,
-    }));
-  }
-
   changeDirectory(path) {
-    path = path.trim();
+    if (!path) return true;
 
-    if (path === "") {
-      this.current = this.root;
-      this.path = [];
-      return true;
-    }
+    path = path.replace(/\\/g, "/");
 
-    if (path === "\\") {
-      this.current = this.root;
-      this.path = [];
-      return true;
-    }
+    let workingPath = path.startsWith("/") ? [] : [...this.path];
 
-    if (path === "..") {
-      if (this.path.length === 0) {
-        return true;
+    const parts = path.split("/").filter(Boolean);
+
+    for (const part of parts) {
+      if (part === ".") continue;
+
+      if (part === "..") {
+        if (workingPath.length > 0) {
+          workingPath.pop();
+        }
+        continue;
       }
 
-      this.path.pop();
+      let current = this.root;
 
-      this.current = this.root;
-
-      for (const folder of this.path) {
-        this.current = this.current.children[folder];
+      for (const folder of workingPath) {
+        current = current.children?.[folder];
       }
 
-      return true;
+      const key = Object.keys(current.children || {}).find(
+        (k) => k.toLowerCase() === part.toLowerCase(),
+      );
+
+      if (!key) {
+        return false;
+      }
+
+      const target = current.children[key];
+
+      if (target.type !== "directory") {
+        return false;
+      }
+
+      workingPath.push(key);
     }
 
-    const target = this.current.children?.[path];
+    this.path = workingPath;
 
-    if (!target || target.type !== "directory") {
-      return false;
+    this.current = this.root;
+
+    for (const folder of this.path) {
+      this.current = this.current.children[folder];
     }
-
-    this.current = target;
-    this.path.push(path);
 
     return true;
   }
@@ -71,51 +221,80 @@ export default class VirtualFS {
       this.current.children = {};
     }
 
-    if (this.current.children[name]) {
+    if (this.exists(name)) {
       return false;
     }
 
     this.current.children[name] = {
-      type: "directory",
+      name,
       children: {},
+      ...this.createMetadata("directory"),
     };
+
+    this.update(this.current);
 
     return true;
   }
 
   delete(name) {
-    if (!this.current.children?.[name]) {
-      return false;
-    }
-
-    delete this.current.children[name];
-
-    return true;
-  }
-
-  rename(oldName, newName) {
-    if (!this.current.children?.[oldName]) {
-      return false;
-    }
-
-    if (this.current.children[newName]) {
-      return false;
-    }
-
-    this.current.children[newName] = this.current.children[oldName];
-    delete this.current.children[oldName];
-
-    return true;
-  }
-
-  copy(source, destination) {
-    const item = this.current.children?.[source];
+    const item = this.get(name);
 
     if (!item) {
       return false;
     }
 
-    this.current.children[destination] = structuredClone(item);
+    delete this.current.children[name];
+
+    this.update(this.current);
+
+    return true;
+  }
+
+  rename(oldName, newName) {
+    if (!this.exists(oldName)) {
+      return false;
+    }
+
+    if (this.exists(newName)) {
+      return false;
+    }
+
+    const item = this.get(oldName);
+
+    item.name = newName;
+
+    this.current.children[newName] = item;
+
+    delete this.current.children[oldName];
+
+    this.update(item);
+    this.update(this.current);
+
+    return true;
+  }
+
+  copy(source, destination) {
+    const item = this.get(source);
+
+    if (!item) {
+      return false;
+    }
+
+    if (this.exists(destination)) {
+      return false;
+    }
+
+    const clone = structuredClone(item);
+
+    clone.name = destination;
+
+    clone.createdAt = new Date();
+    clone.modifiedAt = new Date();
+    clone.accessedAt = new Date();
+
+    this.current.children[destination] = clone;
+
+    this.update(this.current);
 
     return true;
   }
@@ -126,6 +305,8 @@ export default class VirtualFS {
     }
 
     delete this.current.children[source];
+
+    this.update(this.current);
 
     return true;
   }

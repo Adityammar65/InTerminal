@@ -1,12 +1,14 @@
-export default function cd(fs, args) {
+export default function cd(fs, args = []) {
   if (args.length === 0) {
-    fs.changeDirectory("");
+    fs.changeDirectory("/Users/InTerminal");
     return [];
   }
 
   const path = args.join(" ");
 
-  if (!fs.changeDirectory(path)) {
+  const success = fs.changeDirectory(path);
+
+  if (!success) {
     return [`The system cannot find the path specified: ${path}`];
   }
 

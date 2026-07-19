@@ -53,6 +53,111 @@ export default function Terminal({ config, onExit }) {
 
     const result = executorRef.current.execute(input);
 
+    if (result.type === "ping") {
+      setHistory((prev) => [
+        ...prev,
+        {
+          type: "command",
+          prompt: currentPath + ">",
+          command: input,
+        },
+      ]);
+
+      let delay = 0;
+
+      const add = (line) => {
+        setHistory((prev) => [
+          ...prev,
+          {
+            type: "output",
+            output: [line],
+          },
+        ]);
+      };
+
+      setTimeout(() => {
+        add(`Pinging ${result.host} [${result.ip}] with 32 bytes of data:`);
+      }, delay);
+
+      delay += 1000;
+
+      result.replies.forEach((reply) => {
+        setTimeout(() => {
+          add(
+            `Reply from ${result.ip}: bytes=32 time=${reply.time} TTL=${reply.ttl}`,
+          );
+        }, delay);
+
+        delay += 1000;
+      });
+
+      setTimeout(() => {
+        add("");
+
+        add(`Ping statistics for ${result.ip}:`);
+
+        add("    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),");
+
+        add("Approximate round trip times in milli-seconds:");
+
+        add("    Minimum = 1ms, Maximum = 3ms, Average = 2ms");
+      }, delay);
+
+      setCommand("");
+      setCursorPosition(0);
+
+      return;
+    }
+
+    if (result.type === "reboot") {
+      setHistory((prev) => [
+        ...prev,
+        {
+          type: "command",
+          prompt: currentPath + ">",
+          command: input,
+        },
+      ]);
+
+      const lines = [
+        "Restarting session...",
+        "",
+        "Stopping virtual services...",
+        "Saving session...",
+        "Unmounting virtual filesystem...",
+        "Reloading shell...",
+        "",
+        "Restarting...",
+      ];
+
+      let delay = 1000;
+
+      lines.forEach((line, index) => {
+        setTimeout(() => {
+          setHistory((prev) => [
+            ...prev,
+            {
+              type: "output",
+              output: [line],
+            },
+          ]);
+
+          if (index === lines.length - 1) {
+            setTimeout(() => {
+              window.location.reload();
+            }, 1000);
+          }
+        }, delay);
+
+        delay += 1000;
+      });
+
+      setCommand("");
+      setCursorPosition(0);
+
+      return;
+    }
+
     if (result.type === "exit") {
       navigate("/", {
         replace: true,

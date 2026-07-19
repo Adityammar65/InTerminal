@@ -1,65 +1,104 @@
+const now = new Date();
+
+function metadata(type, size = 0) {
+  return {
+    type,
+
+    size,
+
+    owner: "SYSTEM",
+
+    attributes: {
+      archive: type === "file",
+      directory: type === "directory",
+      hidden: false,
+      system: false,
+      readonly: false,
+    },
+
+    createdAt: now,
+    modifiedAt: now,
+    accessedAt: now,
+
+    streams: [],
+  };
+}
+
+function dir(children = {}, options = {}) {
+  return {
+    ...metadata("directory"),
+    ...options,
+    children,
+  };
+}
+
+function file(size = 0, options = {}) {
+  return {
+    ...metadata("file", size),
+    ...options,
+  };
+}
+
 const windowsFS = {
   name: "C:",
-  type: "directory",
+  ...dir({
+    Users: dir({
+      Public: dir({}),
 
-  children: {
-    Users: {
-      type: "directory",
+      Default: dir({}),
 
-      children: {
-        InTerminal: {
-          type: "directory",
+      InTerminal: dir({
+        Desktop: dir({}),
 
-          children: {
-            Desktop: {
-              type: "directory",
-              children: {},
-            },
+        Documents: dir({}),
 
-            Documents: {
-              type: "directory",
-              children: {},
-            },
+        Downloads: dir({}),
 
-            Downloads: {
-              type: "directory",
-              children: {},
-            },
+        Pictures: dir({}),
 
-            Pictures: {
-              type: "directory",
-              children: {},
-            },
+        Music: dir({}),
 
-            Music: {
-              type: "directory",
-              children: {},
-            },
+        Videos: dir({}),
 
-            Videos: {
-              type: "directory",
-              children: {},
-            },
+        Contacts: dir({}),
 
-            "readme.txt": {
-              type: "file",
-              size: 312,
-            },
-          },
-        },
-      },
-    },
+        Favorites: dir({}),
 
-    Windows: {
-      type: "directory",
-      children: {},
-    },
+        Links: dir({}),
 
-    ProgramFiles: {
-      type: "directory",
-      children: {},
-    },
-  },
+        Searches: dir({}),
+
+        "Saved Games": dir({}),
+
+        AppData: dir({
+          Local: dir({}),
+
+          LocalLow: dir({}),
+
+          Roaming: dir({}),
+        }),
+
+        "readme.txt": file(312),
+      }),
+    }),
+
+    Windows: dir({
+      Temp: dir({}),
+      Fonts: dir({}),
+      System32: dir({}),
+      SysWOW64: dir({}),
+    }),
+
+    ProgramData: dir({}),
+
+    "Program Files": dir({}),
+
+    "Program Files (x86)": dir({}),
+
+    PerfLogs: dir({}),
+
+    Recovery: dir({}),
+  }),
 };
 
 export default windowsFS;

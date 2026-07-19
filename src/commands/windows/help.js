@@ -1,0 +1,26 @@
+export default function help() {
+  return [
+    "For more information on a specific command, type HELP command-name.",
+    "",
+    "CD          Displays the name of or changes the current directory.",
+    "CLS         Clears the screen.",
+    "COPY        Copies one or more files to another location.",
+    "DEL         Deletes one or more files.",
+    "DIR         Displays a list of files and subdirectories.",
+    "ECHO        Displays messages.",
+    "EXIT        Quits the terminal.",
+    "HELP        Provides help information for commands.",
+    "HOSTNAME    Displays the computer name.",
+    "IPCONFIG    Displays IP configuration information.",
+    "MKDIR       Creates a directory.",
+    "MOVE        Moves files and renames files and directories.",
+    "PING        Tests network connectivity.",
+    "REN         Renames a file or directory.",
+    "SYSTEMINFO  Displays operating system configuration.",
+    "TASKKILL    Terminates one or more running tasks.",
+    "TASKLIST    Displays all running tasks.",
+    "TREE        Graphically displays the directory structure.",
+    "WHOAMI      Displays the current user.",
+    "REBOOT      Restarts the session.",
+  ];
+}
