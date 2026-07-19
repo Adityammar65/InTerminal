@@ -310,4 +310,27 @@ export default class VirtualFS {
 
     return true;
   }
+
+  count(node = this.current) {
+    let files = 0;
+    let directories = 0;
+
+    const walk = (dir) => {
+      Object.values(dir.children || {}).forEach((item) => {
+        if (item.type === "directory") {
+          directories++;
+          walk(item);
+        } else {
+          files++;
+        }
+      });
+    };
+
+    walk(node);
+
+    return {
+      files,
+      directories,
+    };
+  }
 }

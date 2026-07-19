@@ -50,7 +50,9 @@ export default function SandboxPanel({ terminal }) {
         <br />
 
         <p className="text-sm leading-7 text-zinc-400">
-          Hint! Type exit to return.
+          Hint! <br />
+          Type exit to return. <br />
+          Type reboot to restart the session.
         </p>
       </div>
 

@@ -13,6 +13,7 @@ import ping from "./ping";
 import tasklist from "./tasklist";
 import taskkill from "./taskkill";
 import reboot from "./reboot";
+import tree from "./tree";
 
 export default {
   cd,
@@ -30,4 +31,5 @@ export default {
   tasklist,
   taskkill,
   reboot,
+  tree,
 };
