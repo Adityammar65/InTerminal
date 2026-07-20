@@ -50,60 +50,12 @@ export default function SandboxPanel({ terminal }) {
         <br />
 
         <p className="text-sm leading-7 text-zinc-400">
-          Hint! <br />
+          Here's some notes: <br />
           Type exit to return. <br />
-          Type reboot to restart the session.
+          Type reboot to restart the session. <br />
+          Type [command] ? to see the command guides <br />
+          Run help to see the short guides
         </p>
-      </div>
-
-      <div className="mt-8">
-        <div className="mb-4 flex items-center gap-2 text-white">
-          <HiSparkles className="text-green-400" />
-
-          <h3 className="font-semibold">Quick Commands</h3>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          {commands.map((command) => (
-            <div
-              key={command}
-              className="
-                rounded-xl
-                border
-                border-white/10
-                bg-white/5
-                px-3
-                py-2
-                text-center
-                font-terminal
-                text-sm
-                text-green-400
-              "
-            >
-              {command}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-8 rounded-2xl border border-green-500/20 bg-green-500/5 p-4">
-        <h4 className="mb-2 font-semibold text-green-400">Tips</h4>
-
-        <ul className="space-y-2 text-sm text-zinc-400">
-          <li>
-            • Try typing <code>help</code>
-          </li>
-
-          <li>
-            • Create folders using <code>mkdir</code>
-          </li>
-
-          <li>
-            • Clear the screen with <code>cls</code>
-          </li>
-
-          <li>• Explore safely without losing progress</li>
-        </ul>
       </div>
     </aside>
   );

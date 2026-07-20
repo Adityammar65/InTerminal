@@ -1,7 +1,5 @@
 export default function help() {
   return [
-    "For more information on a specific command, type HELP command-name.",
-    "",
     "CD          Displays the name of or changes the current directory.",
     "CLS         Clears the screen.",
     "COPY        Copies one or more files to another location.",
