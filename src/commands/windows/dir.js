@@ -12,6 +12,10 @@ export default function dir(fs, args = []) {
   for (const arg of args) {
     const value = arg.toLowerCase();
 
+    if (!value.startsWith("/")) {
+      return [`File Not Found - ${arg}`];
+    }
+
     switch (true) {
       case value === "/b":
         options.bare = true;
@@ -29,31 +33,50 @@ export default function dir(fs, args = []) {
         options.recursive = true;
         break;
 
-      case value.startsWith("/a:"):
-        options.attributes = value.substring(3);
+      case value === "/a":
         break;
 
+      case value.startsWith("/a:"): {
+        const attr = value.substring(3);
+
+        if (!["d", "a", "h", "r", "s"].includes(attr)) {
+          return [`Invalid switch - ${arg}`];
+        }
+
+        options.attributes = attr;
+        break;
+      }
+
       case value.startsWith("/o:"): {
-        const sort = value.substring(3);
+        let sort = value.substring(3);
+
+        if (!sort) {
+          return [`Invalid switch - ${arg}`];
+        }
 
         if (sort.startsWith("-")) {
           options.reverse = true;
-          options.sort = mapSort(sort.substring(1));
-        } else {
-          options.sort = mapSort(sort);
+          sort = sort.substring(1);
         }
 
+        const mapped = mapSort(sort);
+
+        if (!mapped) {
+          return [`Invalid switch - ${arg}`];
+        }
+
+        options.sort = mapped;
         break;
       }
 
       default:
-        break;
+        return [`Invalid switch - ${arg}`];
     }
   }
 
   const items = fs.list(options);
 
-  return render(items, fs.pwd(), options);
+  return render(items, fs.pwd(), options, fs.count());
 }
 
 function mapSort(value) {
@@ -70,13 +93,15 @@ function mapSort(value) {
     case "e":
       return "type";
 
+    case "g":
+      return "group";
+
     default:
-      return "name";
+      return null;
   }
 }
 
-function render(items, pwd, options) {
-  console.log(items);
+function render(items, pwd, options, counts) {
   const output = [];
 
   output.push(` Directory of ${pwd}`);
@@ -86,11 +111,11 @@ function render(items, pwd, options) {
     let row = [];
 
     for (const item of items) {
-      if (item.type === "header") {
-        continue;
-      }
+      if (item.type === "header") continue;
 
-      row.push(item.name.padEnd(20));
+      const name = options.lowercase ? item.name.toLowerCase() : item.name;
+
+      row.push(name.padEnd(20));
 
       if (row.length === 4) {
         output.push(row.join(""));
@@ -101,6 +126,10 @@ function render(items, pwd, options) {
     if (row.length) {
       output.push(row.join(""));
     }
+
+    output.push("");
+    output.push(`${String(counts.files).padStart(10)} File(s)`);
+    output.push(`${String(counts.directories).padStart(10)} Dir(s)`);
 
     return output;
   }
@@ -113,17 +142,23 @@ function render(items, pwd, options) {
       continue;
     }
 
+    const name = options.lowercase ? item.name.toLowerCase() : item.name;
+
     if (options.bare) {
-      output.push(item.name);
+      output.push(name);
       continue;
     }
 
     if (item.type === "directory") {
-      output.push(`<DIR>    ${item.name}`);
+      output.push(`<DIR>          ${name}`);
     } else {
-      output.push(`${String(item.size).padStart(10)} ${item.name}`);
+      output.push(`${String(item.size).padStart(10)} ${name}`);
     }
   }
+
+  output.push("");
+  output.push(`${String(counts.files).padStart(10)} File(s)`);
+  output.push(`${String(counts.directories).padStart(10)} Dir(s)`);
 
   return output;
 }

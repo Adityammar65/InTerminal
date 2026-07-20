@@ -4,21 +4,26 @@ import { useNavigate } from "react-router-dom";
 import windowsFS from "../../data/filesystem/windows";
 import VirtualFS from "../../engine/virtualFS";
 import CommandExecutor from "../../engine/CommandExecutor";
+import syntaxHighlight from "../../utils/syntaxHighlight";
 
-export default function Terminal({ config, onExit }) {
+const isScrolledToBottom = (element) =>
+  Math.abs(element.scrollTop + element.clientHeight - element.scrollHeight) < 4;
+
+export default function Terminal({ config }) {
+  const outputRef = useRef(null);
   const terminalRef = useRef(null);
   const navigate = useNavigate();
 
   const fsRef = useRef(new VirtualFS(windowsFS));
   const executorRef = useRef(new CommandExecutor(fsRef.current));
+  const nextBlockIdRef = useRef(0);
+  const shouldAutoScrollRef = useRef(true);
 
   const [command, setCommand] = useState("");
   const [cursorPosition, setCursorPosition] = useState(0);
   const [commandHistory, setCommandHistory] = useState([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
-
   const [currentPath, setCurrentPath] = useState(fsRef.current.pwd());
-
   const [history, setHistory] = useState([
     {
       type: "banner",
@@ -30,195 +35,180 @@ export default function Terminal({ config, onExit }) {
     terminalRef.current?.focus();
   }, []);
 
-  const execute = () => {
-    const input = command.trim();
+  const clearCommandBlocks = () => {
+    setHistory((prev) => prev.filter((item) => item.type === "banner"));
+  };
 
-    if (input) {
-      setCommandHistory((prev) => [...prev, input]);
-      setHistoryIndex(-1);
-    }
+  useEffect(() => {
+    const output = outputRef.current;
+    if (!output || !shouldAutoScrollRef.current) return;
+    output.scrollTop = output.scrollHeight;
+  }, [history]);
 
-    if (!input) {
-      setHistory((prev) => [
-        ...prev,
-        {
-          type: "command",
-          prompt: currentPath + ">",
-          command: "",
-        },
-      ]);
+  const getNextBlockId = () => ++nextBlockIdRef.current;
 
-      return;
-    }
-
-    const result = executorRef.current.execute(input);
-
-    if (result.type === "ping") {
-      setHistory((prev) => [
-        ...prev,
-        {
-          type: "command",
-          prompt: currentPath + ">",
-          command: input,
-        },
-      ]);
-
-      let delay = 0;
-
-      const add = (line) => {
-        setHistory((prev) => [
-          ...prev,
-          {
-            type: "output",
-            output: [line],
-          },
-        ]);
-      };
-
-      setTimeout(() => {
-        add(`Pinging ${result.host} [${result.ip}] with 32 bytes of data:`);
-      }, delay);
-
-      delay += 1000;
-
-      result.replies.forEach((reply) => {
-        setTimeout(() => {
-          add(
-            `Reply from ${result.ip}: bytes=32 time=${reply.time} TTL=${reply.ttl}`,
-          );
-        }, delay);
-
-        delay += 1000;
-      });
-
-      setTimeout(() => {
-        add("");
-
-        add(`Ping statistics for ${result.ip}:`);
-
-        add("    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),");
-
-        add("Approximate round trip times in milli-seconds:");
-
-        add("    Minimum = 1ms, Maximum = 3ms, Average = 2ms");
-      }, delay);
-
-      setCommand("");
-      setCursorPosition(0);
-
-      return;
-    }
-
-    if (result.type === "reboot") {
-      setHistory((prev) => [
-        ...prev,
-        {
-          type: "command",
-          prompt: currentPath + ">",
-          command: input,
-        },
-      ]);
-
-      const lines = [
-        "Restarting session...",
-        "",
-        "Stopping virtual services...",
-        "Saving session...",
-        "Unmounting virtual filesystem...",
-        "Reloading shell...",
-        "",
-        "Restarting...",
-      ];
-
-      let delay = 1000;
-
-      lines.forEach((line, index) => {
-        setTimeout(() => {
-          setHistory((prev) => [
-            ...prev,
-            {
-              type: "output",
-              output: [line],
-            },
-          ]);
-
-          if (index === lines.length - 1) {
-            setTimeout(() => {
-              window.location.reload();
-            }, 1000);
-          }
-        }, delay);
-
-        delay += 1000;
-      });
-
-      setCommand("");
-      setCursorPosition(0);
-
-      return;
-    }
-
-    if (result.type === "exit") {
-      navigate("/", {
-        replace: true,
-      });
-
-      return;
-    }
-
-    setCurrentPath(fsRef.current.pwd());
-
-    if (result.type === "clear") {
-      setHistory([]);
-      setCommand("");
-      setCursorPosition(0);
-
-      requestAnimationFrame(() => {
-        terminalRef.current?.focus();
-      });
-
-      return;
-    }
+  const appendCommandBlock = (prompt, text, initialOutput = []) => {
+    const output = Array.isArray(initialOutput)
+      ? initialOutput
+      : [initialOutput];
 
     setHistory((prev) => [
       ...prev,
       {
-        type: "command",
-        prompt: currentPath + ">",
-        command: input,
-      },
-      {
-        type: "output",
-        output: result,
+        id: getNextBlockId(),
+        type: "block",
+        command: {
+          prompt,
+          text,
+        },
+        output,
       },
     ]);
-
-    setCommand("");
-    setCursorPosition(0);
   };
 
-  const handleKeyDown = (e) => {
-    e.preventDefault();
+  const appendToLastBlockOutput = (lines) => {
+    const output = Array.isArray(lines) ? lines : [lines];
 
-    switch (e.key) {
+    setHistory((prev) => {
+      const next = [...prev];
+      const last = next[next.length - 1];
+      if (!last || last.type !== "block") return prev;
+
+      next[next.length - 1] = {
+        ...last,
+        output: [...last.output, ...output],
+      };
+
+      return next;
+    });
+  };
+
+  const resetInput = () => {
+    setCommand("");
+    setCursorPosition(0);
+    setHistoryIndex(-1);
+  };
+
+  const updateCurrentPath = () => {
+    setCurrentPath(fsRef.current.pwd());
+  };
+
+  const handlePing = (result) => {
+    appendToLastBlockOutput(
+      `Pinging ${result.host} [${result.ip}] with 32 bytes of data:`,
+    );
+
+    let delay = 1000;
+    result.replies.forEach((reply) => {
+      setTimeout(() => {
+        appendToLastBlockOutput(
+          `Reply from ${result.ip}: bytes=32 time=${reply.time} TTL=${reply.ttl}`,
+        );
+      }, delay);
+
+      delay += 1000;
+    });
+
+    setTimeout(() => {
+      appendToLastBlockOutput([
+        "",
+        `Ping statistics for ${result.ip}:`,
+        "    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),",
+        "Approximate round trip times in milli-seconds:",
+        "    Minimum = 1ms, Maximum = 3ms, Average = 2ms",
+      ]);
+    }, delay);
+  };
+
+  const handleReboot = () => {
+    const lines = [
+      "Restarting session...",
+      "",
+      "Stopping virtual services...",
+      "Saving session...",
+      "Unmounting virtual filesystem...",
+      "Reloading shell...",
+      "",
+      "Restarting...",
+    ];
+
+    let delay = 1000;
+    lines.forEach((line, index) => {
+      setTimeout(() => {
+        appendToLastBlockOutput(line);
+        if (index === lines.length - 1) {
+          setTimeout(() => {
+            window.location.reload();
+          }, 1000);
+        }
+      }, delay);
+      delay += 1000;
+    });
+  };
+
+  const executeCommand = () => {
+    const input = command.trim();
+
+    setCommandHistory((prev) => (input ? [...prev, input] : prev));
+    const promptPath = currentPath;
+    const result = executorRef.current.execute(input);
+
+    if (result.type === "exit") {
+      navigate("/", { replace: true });
+      return;
+    }
+
+    if (result.type === "clear") {
+      setHistory([]);
+      resetInput();
+      return;
+    }
+
+    clearCommandBlocks();
+
+    if (!input) {
+      appendCommandBlock(promptPath, "", []);
+      resetInput();
+      return;
+    }
+
+    if (result.type === "ping") {
+      appendCommandBlock(promptPath, input, []);
+      handlePing(result);
+      resetInput();
+      return;
+    }
+
+    if (result.type === "reboot") {
+      appendCommandBlock(promptPath, input, []);
+      handleReboot();
+      resetInput();
+      return;
+    }
+
+    appendCommandBlock(promptPath, input, result);
+    updateCurrentPath();
+    resetInput();
+  };
+
+  const handleKeyDown = (event) => {
+    event.preventDefault();
+
+    switch (event.key) {
       case "Backspace": {
         if (cursorPosition === 0) return;
-
         setCommand(
           command.slice(0, cursorPosition - 1) + command.slice(cursorPosition),
         );
-
-        setCursorPosition(cursorPosition - 1);
+        setCursorPosition((prev) => prev - 1);
         return;
       }
 
       case "Delete": {
         if (cursorPosition >= command.length) return;
-
         setCommand(
           command.slice(0, cursorPosition) + command.slice(cursorPosition + 1),
         );
-
         return;
       }
 
@@ -239,60 +229,52 @@ export default function Terminal({ config, onExit }) {
         return;
 
       case "Enter":
-        execute();
+        executeCommand();
         return;
 
       case "ArrowUp": {
         if (commandHistory.length === 0) return;
-
-        const newIndex =
+        const nextIndex =
           historyIndex === -1
             ? commandHistory.length - 1
             : Math.max(0, historyIndex - 1);
-
-        setHistoryIndex(newIndex);
-
-        const cmd = commandHistory[newIndex];
-
-        setCommand(cmd);
-        setCursorPosition(cmd.length);
-
+        setHistoryIndex(nextIndex);
+        const nextCommand = commandHistory[nextIndex];
+        setCommand(nextCommand);
+        setCursorPosition(nextCommand.length);
         return;
       }
 
       case "ArrowDown": {
-        if (commandHistory.length === 0) return;
-
-        if (historyIndex === -1) return;
-
-        const newIndex = historyIndex + 1;
-
-        if (newIndex >= commandHistory.length) {
+        if (commandHistory.length === 0 || historyIndex === -1) return;
+        const nextIndex = historyIndex + 1;
+        if (nextIndex >= commandHistory.length) {
           setHistoryIndex(-1);
           setCommand("");
           setCursorPosition(0);
         } else {
-          const cmd = commandHistory[newIndex];
-
-          setHistoryIndex(newIndex);
-          setCommand(cmd);
-          setCursorPosition(cmd.length);
+          const nextCommand = commandHistory[nextIndex];
+          setHistoryIndex(nextIndex);
+          setCommand(nextCommand);
+          setCursorPosition(nextCommand.length);
         }
-
         return;
       }
 
-      default:
-        if (e.key.length === 1) {
-          setCommand(
-            command.slice(0, cursorPosition) +
-              e.key +
-              command.slice(cursorPosition),
-          );
-
-          setCursorPosition(cursorPosition + 1);
-        }
+      default: {
+        if (event.key.length !== 1) return;
+        setCommand(
+          command.slice(0, cursorPosition) +
+            event.key +
+            command.slice(cursorPosition),
+        );
+        setCursorPosition((prev) => prev + 1);
+      }
     }
+  };
+
+  const handleOutputScroll = (event) => {
+    shouldAutoScrollRef.current = isScrolledToBottom(event.currentTarget);
   };
 
   return (
@@ -301,21 +283,46 @@ export default function Terminal({ config, onExit }) {
       tabIndex={0}
       onClick={() => terminalRef.current?.focus()}
       onKeyDown={handleKeyDown}
-      className="h-full rounded-3xl border border-white/10 bg-zinc-900/60 backdrop-blur-xl overflow-hidden flex flex-col outline-none"
+      className="
+h-full
+min-h-0
+rounded-3xl
+border
+border-white/10
+bg-zinc-900/60
+backdrop-blur-xl
+overflow-hidden
+flex
+flex-col
+outline-none
+"
     >
       {/* Header */}
-      <div className="border-b border-white/10 px-6 py-4 flex justify-between">
+      <div className="shrink-0 border-b border-white/10 px-6 py-4 flex justify-between">
         <div className="flex gap-2">
           <span className="w-3 h-3 rounded-full bg-red-500" />
           <span className="w-3 h-3 rounded-full bg-yellow-500" />
           <span className="w-3 h-3 rounded-full bg-green-500" />
         </div>
-
         <span className="text-sm text-zinc-400">{config.shortName}</span>
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-auto p-6 font-terminal text-sm">
+      <div
+        ref={outputRef}
+        onScroll={handleOutputScroll}
+        className="
+        flex-1
+        overflow-y-auto
+        overflow-x-hidden
+        px-6
+        pt-6
+        pb-16
+        font-terminal
+        text-sm
+        scroll-smooth
+    "
+      >
         {history.map((item, index) => {
           if (item.type === "banner") {
             return (
@@ -329,30 +336,22 @@ export default function Terminal({ config, onExit }) {
             );
           }
 
-          if (item.type === "command") {
+          if (item.type === "block") {
             return (
-              <div key={index} className="flex">
-                <span className="text-green-500">{item.prompt}</span>
-
-                <span className="ml-2 text-white whitespace-pre">
-                  {item.command}
-                </span>
-              </div>
-            );
-          }
-
-          if (item.type === "output") {
-            return (
-              <div key={index} className="mb-2">
-                {Array.isArray(item.output) ? (
-                  item.output.map((line, i) => (
-                    <div key={i} className="text-zinc-300 whitespace-pre">
-                      {line}
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-zinc-300">{item.output}</div>
-                )}
+              <div key={item.id} className="mb-2">
+                <div className="flex">
+                  <span className="text-green-500">
+                    {item.command.prompt}&gt;
+                  </span>
+                  <span className="ml-2 text-white whitespace-pre">
+                    {syntaxHighlight(item.command.text)}{" "}
+                  </span>
+                </div>
+                {item.output.map((line, i) => (
+                  <div key={i} className="text-zinc-300 whitespace-pre">
+                    {line}
+                  </div>
+                ))}
               </div>
             );
           }
@@ -361,32 +360,19 @@ export default function Terminal({ config, onExit }) {
         })}
 
         {/* Current Line */}
-        <div className="flex items-center">
+        <div className="flex items-center min-h-6">
           <span className="text-green-500">{currentPath}&gt;</span>
-
           <div className="ml-2 flex items-center whitespace-pre text-white">
-            <span>{command.slice(0, cursorPosition)}</span>
-
-            <span
-              className="
-        inline-block
-        w-[2px]
-        h-5
-        bg-white
-        animate-pulse
-        mx-[1px]
-      "
-            />
-
-            <span>{command.slice(cursorPosition)}</span>
+            <span>{syntaxHighlight(command.slice(0, cursorPosition))}</span>
+            <span className="inline-block w-[2px] h-5 bg-white animate-pulse mx-[1px]" />
+            <span>{syntaxHighlight(command.slice(cursorPosition))}</span>
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <div className="border-t border-white/10 px-6 py-3 flex justify-between text-xs text-zinc-500">
+      <div className="shrink-0 border-t border-white/10 px-6 py-3 flex justify-between text-xs text-zinc-500">
         <span>{currentPath}</span>
-
         <span>Beginner</span>
       </div>
     </div>

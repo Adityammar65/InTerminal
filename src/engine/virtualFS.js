@@ -50,11 +50,23 @@ export default class VirtualFS {
   }
 
   exists(name) {
-    return !!this.current.children?.[name];
+    return Object.keys(this.current.children || {}).some(
+      (key) => key.toLowerCase() === name.toLowerCase(),
+    );
   }
 
   get(name) {
-    return this.current.children?.[name] ?? null;
+    const key = Object.keys(this.current.children || {}).find(
+      (k) => k.toLowerCase() === name.toLowerCase(),
+    );
+
+    if (!key) return null;
+
+    const item = this.current.children[key];
+
+    this.touch(item);
+
+    return item;
   }
 
   list(options = {}) {
@@ -103,6 +115,10 @@ export default class VirtualFS {
       }
 
       entries.sort((a, b) => {
+        if (a.type !== b.type) {
+          return a.type === "directory" ? -1 : 1;
+        }
+
         switch (sort) {
           case "size":
             return a.size - b.size;
@@ -114,7 +130,7 @@ export default class VirtualFS {
             );
 
           case "type":
-            return a.type.localeCompare(b.type);
+            return a.name.localeCompare(b.name);
 
           case "name":
           default:
@@ -237,13 +253,13 @@ export default class VirtualFS {
   }
 
   delete(name) {
-    const item = this.get(name);
+    const key = this.findKey(name);
 
-    if (!item) {
+    if (!key) {
       return false;
     }
 
-    delete this.current.children[name];
+    delete this.current.children[key];
 
     this.update(this.current);
 
@@ -251,7 +267,9 @@ export default class VirtualFS {
   }
 
   rename(oldName, newName) {
-    if (!this.exists(oldName)) {
+    const oldKey = this.findKey(oldName);
+
+    if (!oldKey) {
       return false;
     }
 
@@ -259,13 +277,13 @@ export default class VirtualFS {
       return false;
     }
 
-    const item = this.get(oldName);
+    const item = this.current.children[oldKey];
 
     item.name = newName;
 
     this.current.children[newName] = item;
 
-    delete this.current.children[oldName];
+    delete this.current.children[oldKey];
 
     this.update(item);
     this.update(this.current);
@@ -274,9 +292,9 @@ export default class VirtualFS {
   }
 
   copy(source, destination) {
-    const item = this.get(source);
+    const key = this.findKey(source);
 
-    if (!item) {
+    if (!key) {
       return false;
     }
 
@@ -284,7 +302,7 @@ export default class VirtualFS {
       return false;
     }
 
-    const clone = structuredClone(item);
+    const clone = structuredClone(this.current.children[key]);
 
     clone.name = destination;
 
@@ -300,11 +318,17 @@ export default class VirtualFS {
   }
 
   move(source, destination) {
-    if (!this.copy(source, destination)) {
+    const key = this.findKey(source);
+
+    if (!key) {
       return false;
     }
 
-    delete this.current.children[source];
+    if (!this.copy(key, destination)) {
+      return false;
+    }
+
+    delete this.current.children[key];
 
     this.update(this.current);
 
@@ -332,5 +356,165 @@ export default class VirtualFS {
       files,
       directories,
     };
+  }
+
+  createFile(name, content = "") {
+    if (!this.current.children) {
+      this.current.children = {};
+    }
+
+    if (this.exists(name)) {
+      return false;
+    }
+
+    this.current.children[name] = {
+      name,
+      content,
+      ...this.createMetadata("file", content.length),
+    };
+
+    this.update(this.current);
+
+    return true;
+  }
+
+  writeFile(name, content) {
+    const file = this.get(name);
+
+    if (!file || file.type !== "file") {
+      return false;
+    }
+
+    file.content = content;
+    file.size = content.length;
+
+    this.update(file);
+
+    return true;
+  }
+
+  readFile(name) {
+    const file = this.get(name);
+
+    if (!file || file.type !== "file") {
+      return null;
+    }
+
+    this.touch(file);
+
+    return file.content;
+  }
+
+  isDirectory(name) {
+    const item = this.get(name);
+
+    return item?.type === "directory";
+  }
+
+  isFile(name) {
+    const item = this.get(name);
+
+    return item?.type === "file";
+  }
+
+  getPath(name) {
+    return `${this.pwd()}\\${name}`;
+  }
+
+  isEmpty(name) {
+    const dir = this.get(name);
+
+    if (!dir || dir.type !== "directory") {
+      return false;
+    }
+
+    return Object.keys(dir.children).length === 0;
+  }
+
+  deleteRecursive(name) {
+    const key = this.findKey(name);
+
+    if (!key) {
+      return false;
+    }
+
+    delete this.current.children[key];
+
+    this.update(this.current);
+
+    return true;
+  }
+
+  mkdir(name) {
+    if (!this.current.children) {
+      this.current.children = {};
+    }
+
+    if (this.exists(name)) {
+      return false;
+    }
+
+    this.current.children[name] = {
+      name,
+      children: {},
+      ...this.createMetadata("directory"),
+    };
+
+    this.update(this.current);
+
+    return true;
+  }
+
+  rmdir(name) {
+    const key = this.findKey(name);
+
+    if (!key) {
+      return {
+        success: false,
+        reason: "notfound",
+      };
+    }
+
+    const item = this.current.children[key];
+
+    if (item.type !== "directory") {
+      return {
+        success: false,
+        reason: "notdirectory",
+      };
+    }
+
+    if (Object.keys(item.children).length > 0) {
+      return {
+        success: false,
+        reason: "notempty",
+      };
+    }
+
+    delete this.current.children[key];
+
+    this.update(this.current);
+
+    return {
+      success: true,
+    };
+  }
+
+  findKey(name) {
+    return Object.keys(this.current.children || {}).find(
+      (key) => key.toLowerCase() === name.toLowerCase(),
+    );
+  }
+
+  existsFile(name) {
+    const item = this.get(name);
+
+    return item?.type === "file";
+  }
+
+  existsDirectory(name) {
+    const item = this.get(name);
+
+    return item?.type === "directory";
   }
 }

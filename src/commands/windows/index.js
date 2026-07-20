@@ -14,6 +14,12 @@ import tasklist from "./tasklist";
 import taskkill from "./taskkill";
 import reboot from "./reboot";
 import tree from "./tree";
+import copy from "./copy";
+import move from "./move";
+import rename from "./rename";
+import del from "./del";
+import metadata from "./metadata";
+import rmdir from "./rmdir";
 
 export default {
   cd,
@@ -32,4 +38,10 @@ export default {
   taskkill,
   reboot,
   tree,
+  copy,
+  move,
+  rename,
+  del,
+  metadata,
+  rmdir,
 };
