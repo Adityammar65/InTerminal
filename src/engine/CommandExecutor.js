@@ -1,31 +1,49 @@
-import commands from "../commands/windows";
-import docs from "../data/docs/windows";
+import commands from "../commands/linux";
+import docs from "../data/docs/linux";
 
 const formatHelp = (doc) => {
-  const lines = ["------------------------------------------------", "", doc.name.toUpperCase(), "", doc.description, "", "Syntax", "", doc.syntax, ""];
+  const lines = [
+    "------------------------------------------------",
+    "",
+    doc.name.toUpperCase(),
+    "",
+    doc.description,
+    "",
+    "Syntax",
+    "",
+    doc.syntax,
+    "",
+  ];
 
-  if (doc.options && doc.options.length > 0) {
+  if (doc.options?.length) {
     lines.push("Options", "");
+
     doc.options.forEach((option) => {
       lines.push(`${option.flag}      ${option.description}`, "");
     });
   }
 
-  if (doc.examples && doc.examples.length > 0) {
+  if (doc.examples?.length) {
     lines.push("Examples", "");
+
     doc.examples.forEach((example) => {
       lines.push(example, "");
     });
   }
 
   lines.push("------------------------------------------------");
+
   return lines;
 };
 
 const isHelpRequest = (parts) => {
-  if (parts.length < 2) return false;
+  if (parts.length < 2) {
+    return false;
+  }
+
   const last = parts[parts.length - 1];
-  return last === "?" || last === "/?";
+
+  return last === "?" || last === "--help" || last === "-h";
 };
 
 export default class CommandExecutor {
@@ -34,7 +52,9 @@ export default class CommandExecutor {
   }
 
   execute(input) {
-    if (!input.trim()) return [];
+    if (!input.trim()) {
+      return [];
+    }
 
     const parts = input.trim().split(/\s+/);
     const commandName = parts[0].toLowerCase();
@@ -42,15 +62,20 @@ export default class CommandExecutor {
 
     if (isHelpRequest(parts)) {
       const doc = docs[commandName];
+
       if (!doc) {
-        return [`No help available for this command.`];
+        return [`No help available for command '${commandName}'.`];
       }
+
       return formatHelp(doc);
     }
 
     const command = commands[commandName];
+
     if (!command) {
-      return [`'${commandName}' is not recognized.`];
+      return [
+        `bash: ${commandName}: command not found`,
+      ];
     }
 
     return command(this.fs, args);
