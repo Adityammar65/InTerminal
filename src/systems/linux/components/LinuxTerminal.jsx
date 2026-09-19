@@ -17,7 +17,8 @@ const formatLinuxPrompt = (path) => {
 };
 
 // LinuxTerminal
-export default function LinuxTerminal({ config }) {
+export default function LinuxTerminal({ config, mode }) {
+  const displayMode = mode ? mode.charAt(0).toUpperCase() + mode.slice(1) : "Sandbox";
   const outputRef = useRef(null);
   const terminalRef = useRef(null);
   const navigate = useNavigate();
@@ -408,7 +409,7 @@ export default function LinuxTerminal({ config }) {
       {/* Footer */}
       <div className="shrink-0 border-t border-white/10 px-6 py-3 flex justify-between text-xs text-zinc-500">
         <span>{currentPath}</span>
-        <span>Beginner</span>
+        <span className="capitalize">{displayMode}</span>
       </div>
     </div>
   );
