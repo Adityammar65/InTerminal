@@ -1,0 +1,175 @@
+const docs = {
+  ls: {
+    name: "ls",
+    description: "List directory contents.",
+    syntax: "ls [options] [path]",
+    options: [
+      { flag: "-l", description: "Use long listing format." },
+      { flag: "-a", description: "Include hidden files." },
+      { flag: "-h", description: "Human-readable sizes." },
+      { flag: "-R", description: "List subdirectories recursively." },
+      { flag: "-t", description: "Sort by modification time." },
+      { flag: "-S", description: "Sort by file size." },
+      { flag: "-r", description: "Reverse order." },
+      { flag: "-1", description: "List one entry per line." },
+    ],
+    examples: ["ls", "ls -l", "ls -la", "ls -lh ~/Documents"],
+  },
+  cd: {
+    name: "cd",
+    description: "Change the current directory.",
+    syntax: "cd [path]",
+    options: [
+      { flag: "-L", description: "Follow symbolic links (default)." },
+      { flag: "-P", description: "Use physical directory structure." },
+    ],
+    examples: ["cd ~", "cd /Users/InTerminal/Documents", "cd ..", "cd -"],
+  },
+  pwd: {
+    name: "pwd",
+    description: "Print the current working directory.",
+    syntax: "pwd [options]",
+    options: [
+      { flag: "-L", description: "Print logical current directory." },
+      { flag: "-P", description: "Print physical current directory." },
+    ],
+    examples: ["pwd", "pwd -L"],
+  },
+  cat: {
+    name: "cat",
+    description: "Display file contents.",
+    syntax: "cat [options] [file...]",
+    options: [
+      { flag: "-n", description: "Number all output lines." },
+      { flag: "-b", description: "Number nonempty lines." },
+      { flag: "-E", description: "Display $ at end of each line." },
+    ],
+    examples: ["cat readme.txt", "cat -n readme.txt"],
+  },
+  mkdir: {
+    name: "mkdir",
+    description: "Create directories.",
+    syntax: "mkdir [options] directory...",
+    options: [
+      { flag: "-p", description: "Create parent directories as needed." },
+      { flag: "-v", description: "Print a message for each created directory." },
+    ],
+    examples: ["mkdir newFolder", "mkdir -p a/b/c", "mkdir -v Projects"],
+  },
+  touch: {
+    name: "touch",
+    description: "Create empty files or update timestamps.",
+    syntax: "touch [options] file...",
+    options: [
+      { flag: "-c", description: "Do not create any files." },
+      { flag: "-a", description: "Change only access time." },
+      { flag: "-m", description: "Change only modification time." },
+    ],
+    examples: ["touch notes.txt", "touch -c existing.txt"],
+  },
+  rm: {
+    name: "rm",
+    description: "Remove files or directories.",
+    syntax: "rm [options] file...",
+    options: [
+      { flag: "-r", description: "Remove directories recursively." },
+      { flag: "-f", description: "Ignore nonexistent files, never prompt." },
+      { flag: "-i", description: "Prompt before every removal." },
+      { flag: "-v", description: "Explain what is being done." },
+    ],
+    examples: ["rm file.txt", "rm -r myFolder", "rm -rf tmp"],
+  },
+  cp: {
+    name: "cp",
+    description: "Copy files and directories.",
+    syntax: "cp [options] source dest",
+    options: [
+      { flag: "-r", description: "Copy directories recursively." },
+      { flag: "-v", description: "Explain what is being done." },
+      { flag: "-f", description: "Force copy." },
+      { flag: "-n", description: "Do not overwrite existing files." },
+    ],
+    examples: ["cp file.txt copy.txt", "cp -r Documents Backup"],
+  },
+  mv: {
+    name: "mv",
+    description: "Move or rename files.",
+    syntax: "mv [options] source dest",
+    options: [
+      { flag: "-i", description: "Prompt before overwrite." },
+      { flag: "-f", description: "Force move." },
+      { flag: "-n", description: "Do not overwrite." },
+      { flag: "-v", description: "Explain what is being done." },
+    ],
+    examples: ["mv old.txt new.txt", "mv file.txt ~/Documents"],
+  },
+  echo: {
+    name: "echo",
+    description: "Display a line of text.",
+    syntax: "echo [options] [text]",
+    options: [
+      { flag: "-n", description: "Do not output trailing newline." },
+      { flag: "-e", description: "Enable interpretation of backslash escapes." },
+    ],
+    examples: ['echo "Hello macOS"', "echo -n Hello"],
+  },
+  tree: {
+    name: "tree",
+    description: "List directory tree.",
+    syntax: "tree [options] [path]",
+    options: [
+      { flag: "-a", description: "Include hidden files." },
+      { flag: "-d", description: "List directories only." },
+      { flag: "-L", description: "Max display depth." },
+    ],
+    examples: ["tree", "tree -L 2", "tree ~/Documents"],
+  },
+  open: {
+    name: "open",
+    description: "Open files and directories (macOS).",
+    syntax: "open [options] [file]",
+    options: [
+      { flag: "-a", description: "Open with specified application." },
+      { flag: "-e", description: "Open with TextEdit." },
+    ],
+    examples: ["open readme.txt", "open .", "open -a TextEdit readme.txt"],
+  },
+  clear: {
+    name: "clear",
+    description: "Clear the terminal screen.",
+    syntax: "clear",
+    examples: ["clear"],
+  },
+  whoami: {
+    name: "whoami",
+    description: "Print the effective user name.",
+    syntax: "whoami",
+    examples: ["whoami"],
+  },
+  hostname: {
+    name: "hostname",
+    description: "Show or set system hostname.",
+    syntax: "hostname",
+    examples: ["hostname"],
+  },
+  help: {
+    name: "help",
+    description: "Show help information for commands.",
+    syntax: "help",
+    examples: ["help", "ls --help"],
+  },
+  exit: {
+    name: "exit",
+    description: "Exit the terminal and return to home.",
+    syntax: "exit",
+    examples: ["exit"],
+  },
+  reboot: {
+    name: "reboot",
+    description: "Reload the page and reset the session.",
+    syntax: "reboot",
+    examples: ["reboot"],
+  },
+};
+
+export default docs;

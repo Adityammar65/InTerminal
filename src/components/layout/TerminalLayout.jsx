@@ -4,8 +4,10 @@ import SandboxPanel from "../guide/SandboxPanel";
 
 import WindowsTerminal from "../../systems/windows/components/WindowsTerminal";
 import LinuxTerminal from "../../systems/linux/components/LinuxTerminal";
+import MacTerminal from "../../systems/macos/components/MacTerminal";
 import { WindowsTerminalProvider } from "../../systems/windows/context/WindowsTerminalContext";
 import { LinuxTerminalProvider } from "../../systems/linux/context/LinuxTerminalContext";
+import { MacTerminalProvider } from "../../systems/macos/context/MacTerminalContext";
 
 import windows from "../../config/windows";
 import linux from "../../config/linux";
@@ -24,6 +26,8 @@ const getTerminal = (terminal) => {
       return { Component: WindowsTerminal, Provider: WindowsTerminalProvider };
     case "linux":
       return { Component: LinuxTerminal, Provider: LinuxTerminalProvider };
+    case "macos":
+      return { Component: MacTerminal, Provider: MacTerminalProvider };
     default:
       return { Component: WindowsTerminal, Provider: WindowsTerminalProvider };
   }

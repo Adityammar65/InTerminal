@@ -60,6 +60,16 @@ export default function LinuxTerminal({ config, mode }) {
     });
   }, [history]);
 
+  // scrollToTyping - viewport follows typing
+  useEffect(() => {
+    const output = outputRef.current;
+    if (!output) return;
+    shouldAutoScrollRef.current = true;
+    requestAnimationFrame(() => {
+      output.scrollTop = output.scrollHeight;
+    });
+  }, [command, cursorPosition]);
+
   // getNextBlockId
   const getNextBlockId = useCallback(() => ++nextBlockIdRef.current, []);
 
