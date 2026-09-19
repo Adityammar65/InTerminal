@@ -1,6 +1,7 @@
 import commands from "../commands/linux";
 import docs from "../data/docs/linux";
 
+// formatHelp
 const formatHelp = (doc) => {
   const lines = [
     "------------------------------------------------",
@@ -36,6 +37,7 @@ const formatHelp = (doc) => {
   return lines;
 };
 
+// isHelpRequest
 const isHelpRequest = (parts) => {
   if (parts.length < 2) {
     return false;
@@ -47,10 +49,12 @@ const isHelpRequest = (parts) => {
 };
 
 export default class CommandExecutor {
+  // constructor
   constructor(fs) {
     this.fs = fs;
   }
 
+  // execute
   execute(input) {
     if (!input.trim()) {
       return [];

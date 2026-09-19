@@ -1,22 +1,26 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, memo, useCallback } from "react";
 
-export default function CommandLine({ value, onChange, onSubmit }) {
+// CommandLine
+function CommandLine({ value, onChange, onSubmit }) {
   const inputRef = useRef(null);
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
+  // handleKeyDown
+  const handleKeyDown = useCallback((e) => {
+    if (e.key === "Enter") {
+      onSubmit();
+    }
+  }, [onSubmit]);
+
   return (
     <input
       ref={inputRef}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          onSubmit();
-        }
-      }}
+      onKeyDown={handleKeyDown}
       autoComplete="off"
       autoCorrect="off"
       spellCheck={false}
@@ -30,3 +34,5 @@ export default function CommandLine({ value, onChange, onSubmit }) {
     />
   );
 }
+
+export default memo(CommandLine);

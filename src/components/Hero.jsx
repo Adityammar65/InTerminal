@@ -1,22 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, memo } from "react";
 
 const text = "> InTerminal";
 
-export default function Hero() {
+// Hero
+function Hero() {
   const [displayed, setDisplayed] = useState("");
 
   useEffect(() => {
     let index = 0;
-
     const typing = setInterval(() => {
       setDisplayed(text.slice(0, index + 1));
       index++;
-
       if (index === text.length) {
         clearInterval(typing);
       }
     }, 100);
-
     return () => clearInterval(typing);
   }, []);
 
@@ -36,3 +34,5 @@ export default function Hero() {
     </section>
   );
 }
+
+export default memo(Hero);

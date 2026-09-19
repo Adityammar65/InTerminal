@@ -1,8 +1,10 @@
+import { memo } from "react";
 import Hero from "../components/Hero";
 import TerminalCard from "../components/TerminalCard";
 import { terminals } from "../data/terminals";
 
-export default function Home() {
+// Home
+function Home() {
   return (
     <main
       className="
@@ -40,3 +42,5 @@ export default function Home() {
     </main>
   );
 }
+
+export default memo(Home);

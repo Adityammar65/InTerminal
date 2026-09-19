@@ -1,3 +1,4 @@
+import { memo } from "react";
 import {
   HiFlag,
   HiBookOpen,
@@ -5,7 +6,8 @@ import {
   HiCheckBadge,
 } from "react-icons/hi2";
 
-export default function ChallengePanel({ terminal }) {
+// ChallengePanel
+function ChallengePanel({ terminal }) {
   return (
     <aside className="h-full rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl p-6">
       {/* Header */}
@@ -92,3 +94,5 @@ export default function ChallengePanel({ terminal }) {
     </aside>
   );
 }
+
+export default memo(ChallengePanel);

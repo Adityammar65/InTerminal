@@ -1,40 +1,44 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
-import Home from "../pages/Home";
+const Home = lazy(() => import("../pages/Home"));
 
-import WindowsMode from "../pages/Windows/Mode";
-import WindowsChallenge from "../pages/Windows/Challenge";
-import WindowsSandbox from "../pages/Windows/Sandbox";
+const WindowsMode = lazy(() => import("../pages/Windows/Mode"));
+const WindowsChallenge = lazy(() => import("../pages/Windows/Challenge"));
+const WindowsSandbox = lazy(() => import("../pages/Windows/Sandbox"));
 
-import LinuxMode from "../pages/Linux/Mode";
-import LinuxChallenge from "../pages/Linux/Challenge";
-import LinuxSandbox from "../pages/Linux/Sandbox";
+const LinuxMode = lazy(() => import("../pages/Linux/Mode"));
+const LinuxChallenge = lazy(() => import("../pages/Linux/Challenge"));
+const LinuxSandbox = lazy(() => import("../pages/Linux/Sandbox"));
 
-import MacOSMode from "../pages/MacOS/Mode";
-import MacOSChallenge from "../pages/MacOS/Challenge";
-import MacOSSandbox from "../pages/MacOS/Sandbox";
+const MacOSMode = lazy(() => import("../pages/MacOS/Mode"));
+const MacOSChallenge = lazy(() => import("../pages/MacOS/Challenge"));
+const MacOSSandbox = lazy(() => import("../pages/MacOS/Sandbox"));
 
+// Router
 export default function Router() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
+      <Suspense fallback={<div className="min-h-screen bg-zinc-950" />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
 
-        {/* Windows */}
-        <Route path="/windows" element={<WindowsMode />} />
-        <Route path="/windows/challenge" element={<WindowsChallenge />} />
-        <Route path="/windows/sandbox" element={<WindowsSandbox />} />
+          {/* Windows */}
+          <Route path="/windows" element={<WindowsMode />} />
+          <Route path="/windows/challenge" element={<WindowsChallenge />} />
+          <Route path="/windows/sandbox" element={<WindowsSandbox />} />
 
-        {/* Linux */}
-        <Route path="/linux" element={<LinuxMode />} />
-        <Route path="/linux/challenge" element={<LinuxChallenge />} />
-        <Route path="/linux/sandbox" element={<LinuxSandbox />} />
+          {/* Linux */}
+          <Route path="/linux" element={<LinuxMode />} />
+          <Route path="/linux/challenge" element={<LinuxChallenge />} />
+          <Route path="/linux/sandbox" element={<LinuxSandbox />} />
 
-        {/* macOS */}
-        <Route path="/macos" element={<MacOSMode />} />
-        <Route path="/macos/challenge" element={<MacOSChallenge />} />
-        <Route path="/macos/sandbox" element={<MacOSSandbox />} />
-      </Routes>
+          {/* macOS */}
+          <Route path="/macos" element={<MacOSMode />} />
+          <Route path="/macos/challenge" element={<MacOSChallenge />} />
+          <Route path="/macos/sandbox" element={<MacOSSandbox />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

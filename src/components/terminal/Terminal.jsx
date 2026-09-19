@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
 import windowsFS from "../../data/filesystem/windows";
@@ -6,24 +6,27 @@ import VirtualFS from "../../engine/virtualFS";
 import CommandExecutor from "../../engine/CommandExecutor";
 import syntaxHighlight from "../../utils/syntaxHighlight";
 
+// isScrolledToBottom
 const isScrolledToBottom = (element) =>
   Math.abs(element.scrollTop + element.clientHeight - element.scrollHeight) < 4;
 
+// Terminal
 export default function Terminal({ config }) {
   const outputRef = useRef(null);
   const terminalRef = useRef(null);
   const navigate = useNavigate();
 
-  const fsRef = useRef(new VirtualFS(windowsFS));
-  const executorRef = useRef(new CommandExecutor(fsRef.current));
+  const fs = useMemo(() => new VirtualFS(windowsFS), []);
+  const executor = useMemo(() => new CommandExecutor(fs), [fs]);
   const nextBlockIdRef = useRef(0);
   const shouldAutoScrollRef = useRef(true);
+  const timersRef = useRef([]);
 
   const [command, setCommand] = useState("");
   const [cursorPosition, setCursorPosition] = useState(0);
   const [commandHistory, setCommandHistory] = useState([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
-  const [currentPath, setCurrentPath] = useState(fsRef.current.pwd());
+  const [currentPath, setCurrentPath] = useState(() => fs.pwd());
   const [history, setHistory] = useState([
     {
       type: "banner",
@@ -35,19 +38,31 @@ export default function Terminal({ config }) {
     terminalRef.current?.focus();
   }, []);
 
-  const clearCommandBlocks = () => {
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach(clearTimeout);
+    };
+  }, []);
+
+  // clearCommandBlocks
+  const clearCommandBlocks = useCallback(() => {
     setHistory((prev) => prev.filter((item) => item.type === "banner"));
-  };
+  }, []);
 
   useEffect(() => {
     const output = outputRef.current;
     if (!output || !shouldAutoScrollRef.current) return;
-    output.scrollTop = output.scrollHeight;
+    requestAnimationFrame(() => {
+      output.scrollTop = output.scrollHeight;
+    });
   }, [history]);
 
-  const getNextBlockId = () => ++nextBlockIdRef.current;
+  // getNextBlockId
+  const getNextBlockId = useCallback(() => ++nextBlockIdRef.current, []);
 
-  const appendCommandBlock = (prompt, text, initialOutput = []) => {
+  // appendCommandBlock
+  const appendCommandBlock = useCallback((prompt, text, initialOutput = []) => {
     const output = Array.isArray(initialOutput)
       ? initialOutput
       : [initialOutput];
@@ -64,9 +79,10 @@ export default function Terminal({ config }) {
         output,
       },
     ]);
-  };
+  }, [getNextBlockId]);
 
-  const appendToLastBlockOutput = (lines) => {
+  // appendToLastBlockOutput
+  const appendToLastBlockOutput = useCallback((lines) => {
     const output = Array.isArray(lines) ? lines : [lines];
 
     setHistory((prev) => {
@@ -81,35 +97,38 @@ export default function Terminal({ config }) {
 
       return next;
     });
-  };
+  }, []);
 
-  const resetInput = () => {
+  // resetInput
+  const resetInput = useCallback(() => {
     setCommand("");
     setCursorPosition(0);
     setHistoryIndex(-1);
-  };
+  }, []);
 
-  const updateCurrentPath = () => {
-    setCurrentPath(fsRef.current.pwd());
-  };
+  // updateCurrentPath
+  const updateCurrentPath = useCallback(() => {
+    setCurrentPath(fs.pwd());
+  }, [fs]);
 
-  const handlePing = (result) => {
+  // handlePing
+  const handlePing = useCallback((result) => {
     appendToLastBlockOutput(
       `Pinging ${result.host} [${result.ip}] with 32 bytes of data:`,
     );
 
     let delay = 1000;
     result.replies.forEach((reply) => {
-      setTimeout(() => {
+      const id = setTimeout(() => {
         appendToLastBlockOutput(
           `Reply from ${result.ip}: bytes=32 time=${reply.time} TTL=${reply.ttl}`,
         );
       }, delay);
-
+      timersRef.current.push(id);
       delay += 1000;
     });
 
-    setTimeout(() => {
+    const id = setTimeout(() => {
       appendToLastBlockOutput([
         "",
         `Ping statistics for ${result.ip}:`,
@@ -118,9 +137,11 @@ export default function Terminal({ config }) {
         "    Minimum = 1ms, Maximum = 3ms, Average = 2ms",
       ]);
     }, delay);
-  };
+    timersRef.current.push(id);
+  }, [appendToLastBlockOutput]);
 
-  const handleReboot = () => {
+  // handleReboot
+  const handleReboot = useCallback(() => {
     const lines = [
       "Restarting session...",
       "",
@@ -134,24 +155,27 @@ export default function Terminal({ config }) {
 
     let delay = 1000;
     lines.forEach((line, index) => {
-      setTimeout(() => {
+      const id = setTimeout(() => {
         appendToLastBlockOutput(line);
         if (index === lines.length - 1) {
-          setTimeout(() => {
+          const rid = setTimeout(() => {
             window.location.reload();
           }, 1000);
+          timersRef.current.push(rid);
         }
       }, delay);
+      timersRef.current.push(id);
       delay += 1000;
     });
-  };
+  }, [appendToLastBlockOutput]);
 
-  const executeCommand = () => {
+  // executeCommand
+  const executeCommand = useCallback(() => {
     const input = command.trim();
 
     setCommandHistory((prev) => (input ? [...prev, input] : prev));
     const promptPath = currentPath;
-    const result = executorRef.current.execute(input);
+    const result = executor.execute(input);
 
     if (result.type === "exit") {
       navigate("/", { replace: true });
@@ -189,9 +213,10 @@ export default function Terminal({ config }) {
     appendCommandBlock(promptPath, input, result);
     updateCurrentPath();
     resetInput();
-  };
+  }, [command, currentPath, navigate, clearCommandBlocks, appendCommandBlock, handlePing, handleReboot, updateCurrentPath, resetInput, executor]);
 
-  const handleKeyDown = (event) => {
+  // handleKeyDown
+  const handleKeyDown = useCallback((event) => {
     event.preventDefault();
 
     switch (event.key) {
@@ -271,31 +296,40 @@ export default function Terminal({ config }) {
         setCursorPosition((prev) => prev + 1);
       }
     }
-  };
+  }, [command, cursorPosition, commandHistory, historyIndex, executeCommand]);
 
-  const handleOutputScroll = (event) => {
+  // handleOutputScroll
+  const handleOutputScroll = useCallback((event) => {
     shouldAutoScrollRef.current = isScrolledToBottom(event.currentTarget);
-  };
+  }, []);
+
+  // handleTerminalClick
+  const handleTerminalClick = useCallback(() => {
+    terminalRef.current?.focus();
+  }, []);
+
+  const beforeCursor = useMemo(() => syntaxHighlight(command.slice(0, cursorPosition)), [command, cursorPosition]);
+  const afterCursor = useMemo(() => syntaxHighlight(command.slice(cursorPosition)), [command, cursorPosition]);
 
   return (
     <div
       ref={terminalRef}
       tabIndex={0}
-      onClick={() => terminalRef.current?.focus()}
+      onClick={handleTerminalClick}
       onKeyDown={handleKeyDown}
       className="
-h-full
-min-h-0
-rounded-3xl
-border
-border-white/10
-bg-zinc-900/60
-backdrop-blur-xl
-overflow-hidden
-flex
-flex-col
-outline-none
-"
+ h-full
+ min-h-0
+ rounded-3xl
+ border
+ border-white/10
+ bg-zinc-900/60
+ backdrop-blur-xl
+ overflow-hidden
+ flex
+ flex-col
+ outline-none
+ "
     >
       {/* Header */}
       <div className="shrink-0 border-b border-white/10 px-6 py-4 flex justify-between">
@@ -363,9 +397,9 @@ outline-none
         <div className="flex items-center min-h-6">
           <span className="text-green-500">{currentPath}&gt;</span>
           <div className="ml-2 flex items-center whitespace-pre text-white">
-            <span>{syntaxHighlight(command.slice(0, cursorPosition))}</span>
+            <span>{beforeCursor}</span>
             <span className="inline-block w-[2px] h-5 bg-white animate-pulse mx-[1px]" />
-            <span>{syntaxHighlight(command.slice(cursorPosition))}</span>
+            <span>{afterCursor}</span>
           </div>
         </div>
       </div>

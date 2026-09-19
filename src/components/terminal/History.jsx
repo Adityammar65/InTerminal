@@ -1,4 +1,7 @@
-export default function History({ history }) {
+import { memo } from "react";
+
+// History
+function History({ history }) {
   return (
     <>
       {history.map((item, index) => {
@@ -43,3 +46,5 @@ export default function History({ history }) {
     </>
   );
 }
+
+export default memo(History);

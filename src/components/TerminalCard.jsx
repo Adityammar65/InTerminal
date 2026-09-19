@@ -1,7 +1,9 @@
+import { memo } from "react";
 import { Link } from "react-router-dom";
 import { HiArrowRight } from "react-icons/hi2";
 
-export default function TerminalCard({
+// TerminalCard
+function TerminalCard({
   id,
   icon: Icon,
   name,
@@ -126,3 +128,5 @@ export default function TerminalCard({
     </div>
   );
 }
+
+export default memo(TerminalCard);

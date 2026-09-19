@@ -1,8 +1,10 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext } from "react";
 import useTerminal from "../hooks/useTerminal";
 
 const TerminalContext = createContext(null);
 
+// TerminalProvider
 export function TerminalProvider({ children }) {
   const terminal = useTerminal();
 
@@ -13,6 +15,7 @@ export function TerminalProvider({ children }) {
   );
 }
 
+// useTerminalContext
 export function useTerminalContext() {
   return useContext(TerminalContext);
 }

@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 export default function tree(fs, args = []) {
   const showFiles = args.some((arg) => arg.toLowerCase() === "/f");
 

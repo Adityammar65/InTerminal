@@ -1,9 +1,10 @@
+import { memo } from "react";
 import {
   HiCommandLine,
   HiInformationCircle,
-  HiSparkles,
 } from "react-icons/hi2";
 
+// eslint-disable-next-line no-unused-vars
 const commands = [
   "help",
   "dir",
@@ -19,7 +20,8 @@ const commands = [
   "tree",
 ];
 
-export default function SandboxPanel({ terminal }) {
+// SandboxPanel
+function SandboxPanel({ terminal }) {
   return (
     <aside className="h-full rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl p-6">
       <div className="flex items-center gap-3">
@@ -60,3 +62,5 @@ export default function SandboxPanel({ terminal }) {
     </aside>
   );
 }
+
+export default memo(SandboxPanel);

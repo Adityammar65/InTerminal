@@ -1,6 +1,11 @@
-import Terminal from "../terminal/Terminal";
+import { memo } from "react";
 import ChallengePanel from "../guide/ChallengePanel";
 import SandboxPanel from "../guide/SandboxPanel";
+
+import WindowsTerminal from "../../systems/windows/components/WindowsTerminal";
+import LinuxTerminal from "../../systems/linux/components/LinuxTerminal";
+import { WindowsTerminalProvider } from "../../systems/windows/context/WindowsTerminalContext";
+import { LinuxTerminalProvider } from "../../systems/linux/context/LinuxTerminalContext";
 
 import windows from "../../config/windows";
 import linux from "../../config/linux";
@@ -12,8 +17,22 @@ const configs = {
   macos,
 };
 
-export default function TerminalLayout({ terminal, mode }) {
+// getTerminal
+const getTerminal = (terminal) => {
+  switch (terminal) {
+    case "windows":
+      return { Component: WindowsTerminal, Provider: WindowsTerminalProvider };
+    case "linux":
+      return { Component: LinuxTerminal, Provider: LinuxTerminalProvider };
+    default:
+      return { Component: WindowsTerminal, Provider: WindowsTerminalProvider };
+  }
+};
+
+// TerminalLayout
+function TerminalLayout({ terminal, mode }) {
   const config = configs[terminal];
+  const { Component, Provider } = getTerminal(terminal);
 
   return (
     <main className="min-h-screen bg-zinc-950 p-8">
@@ -26,7 +45,9 @@ export default function TerminalLayout({ terminal, mode }) {
 
         <div className="grid grid-cols-12 gap-8">
           <div className="col-span-8">
-            <Terminal config={config} mode={mode} />
+            <Provider>
+              <Component config={config} mode={mode} />
+            </Provider>
           </div>
 
           <div className="col-span-4">
@@ -41,3 +62,5 @@ export default function TerminalLayout({ terminal, mode }) {
     </main>
   );
 }
+
+export default memo(TerminalLayout);

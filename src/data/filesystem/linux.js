@@ -47,6 +47,16 @@ const linuxFS = {
               children: [],
             },
             {
+              name: ".bashrc",
+              type: "file",
+              content: "# bashrc",
+            },
+            {
+              name: ".profile",
+              type: "file",
+              content: "# profile",
+            },
+            {
               name: "readme.txt",
               type: "file",
               content: "Welcome to InTerminal!",

@@ -1,4 +1,5 @@
 const COMMANDS = new Set([
+  // Windows
   "dir",
   "cd",
   "cls",
@@ -23,15 +24,38 @@ const COMMANDS = new Set([
   "exit",
   "shutdown",
   "reboot",
+  "systeminfo",
+  "tasklist",
+  "taskkill",
+  "metadata",
+  // Linux
+  "cat",
+  "ls",
+  "pwd",
+  "touch",
+  "rm",
+  "cp",
+  "mv",
+  "clear",
 ]);
 
+const RE_SPACE = /^\s+$/;
+const RE_OPTION = /^(\/|-)[A-Za-z0-9:]+$/;
+const RE_STRING = /^".*"$/;
+const RE_NUMBER = /^\d+$/;
+const RE_IP = /^\d{1,3}(\.\d{1,3}){3}$/;
+const RE_WIN_PATH = /^[A-Za-z]:\\/;
+const RE_HOSTNAME = /^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+const RE_SPLIT = /"[^"]*"|\S+|\s+/g;
+
+// tokenize
 export default function tokenize(input = "") {
   if (!input) return [];
 
-  const parts = input.match(/"[^"]*"|\S+|\s+/g) || [];
+  const parts = input.match(RE_SPLIT) || [];
 
   return parts.map((part, index) => {
-    if (/^\s+$/.test(part)) {
+    if (RE_SPACE.test(part)) {
       return {
         type: "space",
         value: part,
@@ -45,55 +69,48 @@ export default function tokenize(input = "") {
       };
     }
 
-    // Option (/s, /b, -t)
-    if (/^(\/|-)[A-Za-z0-9:]+$/.test(part)) {
+    if (RE_OPTION.test(part)) {
       return {
         type: "option",
         value: part,
       };
     }
 
-    // String
-    if (/^".*"$/.test(part)) {
+    if (RE_STRING.test(part)) {
       return {
         type: "string",
         value: part,
       };
     }
 
-    // Numbers
-    if (/^\d+$/.test(part)) {
+    if (RE_NUMBER.test(part)) {
       return {
         type: "number",
         value: part,
       };
     }
 
-    // IPv4
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(part)) {
+    if (RE_IP.test(part)) {
       return {
         type: "ip",
         value: part,
       };
     }
 
-    // Windows Path
-    if (/^[A-Za-z]:\\/.test(part) || part.includes("\\")) {
+    if (RE_WIN_PATH.test(part) || part.includes("\\")) {
       return {
         type: "path",
         value: part,
       };
     }
 
-    // Hostname / domain
-    if (/^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(part)) {
+    if (RE_HOSTNAME.test(part)) {
       return {
         type: "hostname",
         value: part,
       };
     }
 
-    // Default
     return {
       type: "text",
       value: part,

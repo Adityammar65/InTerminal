@@ -1,4 +1,3 @@
-import React from "react";
 import tokenize from "./tokenizer";
 
 const styles = {
@@ -14,6 +13,7 @@ const styles = {
   space: "",
 };
 
+// syntaxHighlight
 export default function syntaxHighlight(input = "") {
   const tokens = tokenize(input);
 
