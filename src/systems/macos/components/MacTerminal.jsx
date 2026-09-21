@@ -227,8 +227,26 @@ export default function MacTerminal({ config, mode }) {
     resetInput();
   }, [command, currentPath, navigate, appendCommandBlock, handlePing, handleReboot, updateCurrentPath, resetInput, executor]);
 
+  // handlePaste - device clipboard paste (from guide panel Copy)
+  const handlePaste = useCallback(
+    (event) => {
+      event.preventDefault();
+      const text = event.clipboardData.getData("text");
+      if (!text) return;
+      const sanitized = text.replace(/\r\n/g, "\n").split("\n")[0];
+      if (!sanitized) return;
+      const before = command.slice(0, cursorPosition);
+      const after = command.slice(cursorPosition);
+      const next = before + sanitized + after;
+      setCommand(next);
+      setCursorPosition(before.length + sanitized.length);
+    },
+    [command, cursorPosition]
+  );
+
   // handleKeyDown
   const handleKeyDown = useCallback((event) => {
+    if (event.ctrlKey || event.metaKey) return;
     event.preventDefault();
 
     switch (event.key) {
@@ -329,6 +347,7 @@ export default function MacTerminal({ config, mode }) {
       tabIndex={0}
       onClick={handleTerminalClick}
       onKeyDown={handleKeyDown}
+      onPaste={handlePaste}
       className="
  h-full
  min-h-0

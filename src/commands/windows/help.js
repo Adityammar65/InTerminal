@@ -19,6 +19,7 @@ export default function help() {
     "TASKKILL    Terminates one or more running tasks.",
     "TASKLIST    Displays all running tasks.",
     "TREE        Graphically displays the directory structure.",
+    "TYPE        Displays the contents of a text file.",
     "WHOAMI      Displays the current user.",
     "REBOOT      Restarts the session.",
   ];

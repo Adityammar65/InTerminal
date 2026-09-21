@@ -122,7 +122,7 @@ function TerminalCard({
           hover:text-green-400
         "
       >
-        Start Learning
+        Try
         <HiArrowRight className="transition-transform group-hover:translate-x-1" />
       </Link>
     </div>

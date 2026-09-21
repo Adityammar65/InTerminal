@@ -7,6 +7,7 @@ export default function dir(fs, args = []) {
     reverse: false,
     sort: "name",
     attributes: null,
+    showAll: false,
   };
 
   for (const arg of args) {
@@ -34,6 +35,7 @@ export default function dir(fs, args = []) {
         break;
 
       case value === "/a":
+        options.showAll = true;
         break;
 
       case value.startsWith("/a:"): {

@@ -68,6 +68,7 @@ export default class WindowsVirtualFS {
       sort = "name",
       reverse = false,
       attributes = null,
+      showAll = false,
     } = options;
 
     const output = [];
@@ -99,6 +100,9 @@ export default class WindowsVirtualFS {
               return true;
           }
         });
+      } else if (!showAll) {
+        // hide hidden/system files unless /a is used
+        entries = entries.filter((item) => !item.attributes?.hidden && !item.attributes?.system);
       }
 
       entries.sort((a, b) => {
@@ -162,7 +166,13 @@ export default class WindowsVirtualFS {
   changeDirectory(path) {
     if (!path) return true;
     path = path.replace(/\\/g, "/");
-    let workingPath = path.startsWith("/") ? [] : [...this.path];
+    let workingPath;
+    if (/^[A-Za-z]:/.test(path)) {
+      path = path.replace(/^[A-Za-z]:/, "");
+      workingPath = [];
+    } else {
+      workingPath = path.startsWith("/") ? [] : [...this.path];
+    }
     const parts = path.split("/").filter(Boolean);
     for (const part of parts) {
       if (part === ".") continue;

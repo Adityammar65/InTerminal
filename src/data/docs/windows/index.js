@@ -18,6 +18,7 @@ import systeminfo from "./systeminfo";
 import taskkill from "./taskkill";
 import tasklist from "./tasklist";
 import tree from "./tree";
+import type from "./type";
 import whoami from "./whoami";
 
 export default {
@@ -41,5 +42,6 @@ export default {
   taskkill,
   tasklist,
   tree,
+  type,
   whoami,
 };

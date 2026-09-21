@@ -11,7 +11,7 @@ const isScrolledToBottom = (element) =>
   Math.abs(element.scrollTop + element.clientHeight - element.scrollHeight) < 4;
 
 // WindowsTerminal
-export default function WindowsTerminal({ config, mode }) {
+export default function WindowsTerminal({ config, mode, onCommand }) {
   const displayMode = mode ? mode.charAt(0).toUpperCase() + mode.slice(1) : "Sandbox";
   const outputRef = useRef(null);
   const terminalRef = useRef(null);
@@ -191,6 +191,7 @@ export default function WindowsTerminal({ config, mode }) {
     if (result.type === "clear") {
       setHistory([]);
       resetInput();
+      if (input) onCommand?.(input, result);
       return;
     }
 
@@ -206,6 +207,7 @@ export default function WindowsTerminal({ config, mode }) {
       appendCommandBlock(promptPath, input, []);
       handlePing(result);
       resetInput();
+      onCommand?.(input, result);
       return;
     }
 
@@ -213,16 +215,36 @@ export default function WindowsTerminal({ config, mode }) {
       appendCommandBlock(promptPath, input, []);
       handleReboot();
       resetInput();
+      onCommand?.(input, result);
       return;
     }
 
     appendCommandBlock(promptPath, input, result);
     updateCurrentPath();
     resetInput();
-  }, [command, currentPath, navigate, appendCommandBlock, handlePing, handleReboot, updateCurrentPath, resetInput, executor]);
+    onCommand?.(input, result);
+  }, [command, currentPath, navigate, appendCommandBlock, handlePing, handleReboot, updateCurrentPath, resetInput, executor, onCommand]);
+
+  // handlePaste - device clipboard paste (from guide panel Copy)
+  const handlePaste = useCallback(
+    (event) => {
+      event.preventDefault();
+      const text = event.clipboardData.getData("text");
+      if (!text) return;
+      const sanitized = text.replace(/\r\n/g, "\n").split("\n")[0];
+      if (!sanitized) return;
+      const before = command.slice(0, cursorPosition);
+      const after = command.slice(cursorPosition);
+      const next = before + sanitized + after;
+      setCommand(next);
+      setCursorPosition(before.length + sanitized.length);
+    },
+    [command, cursorPosition]
+  );
 
   // handleKeyDown
   const handleKeyDown = useCallback((event) => {
+    if (event.ctrlKey || event.metaKey) return;
     event.preventDefault();
 
     switch (event.key) {
@@ -323,6 +345,7 @@ export default function WindowsTerminal({ config, mode }) {
       tabIndex={0}
       onClick={handleTerminalClick}
       onKeyDown={handleKeyDown}
+      onPaste={handlePaste}
       className="
  h-full
  min-h-0

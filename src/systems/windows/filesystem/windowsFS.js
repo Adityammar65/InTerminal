@@ -42,10 +42,23 @@ const windowsFS = {
 
       Default: dir({}),
 
-      InTerminal: dir({
+        InTerminal: dir({
         Desktop: dir({}),
 
-        Documents: dir({}),
+        Documents: dir({
+          "secret.txt": {
+            ...file("Some files may contain information that is not directly related to the current lesson.".length, {
+              content: "Some files may contain information that is not directly related to the current lesson.",
+            }),
+            attributes: {
+              archive: true,
+              directory: false,
+              hidden: true,
+              system: false,
+              readonly: false,
+            },
+          },
+        }),
 
         Downloads: dir({}),
 

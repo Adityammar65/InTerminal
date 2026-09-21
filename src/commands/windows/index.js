@@ -20,6 +20,7 @@ import rename from "./rename";
 import del from "./del";
 import metadata from "./metadata";
 import rmdir from "./rmdir";
+import type from "./type";
 
 export default {
   cd,
@@ -44,4 +45,5 @@ export default {
   del,
   metadata,
   rmdir,
+  type,
 };

@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
 import { FaFlagCheckered } from "react-icons/fa";
-import { HiCommandLine, HiArrowLeft } from "react-icons/hi2";
+import { HiCommandLine, HiAcademicCap, HiArrowLeft } from "react-icons/hi2";
 
 export default function Mode() {
   return (
     <main className="min-h-screen bg-zinc-950 flex items-center justify-center px-6">
-      <div className="max-w-5xl w-full">
+      <div className="max-w-6xl w-full">
         <Link
           to="/"
           className="inline-flex items-center gap-2 text-zinc-400 hover:text-white mb-8"
@@ -20,7 +20,7 @@ export default function Mode() {
           Choose how you want to learn macOS Terminal.
         </p>
 
-        <div className="grid md:grid-cols-2 gap-8 mt-12">
+        <div className="grid md:grid-cols-3 gap-8 mt-12">
           <Link
             to="/macos/challenge"
             className="rounded-3xl border border-white/10 bg-white/5 p-8 hover:border-green-500 transition"
@@ -29,6 +29,20 @@ export default function Mode() {
             <h2 className="text-2xl text-white font-semibold">
               Challenge Mode
             </h2>
+            <p className="mt-4 text-zinc-400">
+              Learn step by step through interactive missions.
+            </p>
+          </Link>
+
+          <Link
+            to="/macos/learning"
+            className="rounded-3xl border border-white/10 bg-white/5 p-8 hover:border-amber-500 transition"
+          >
+            <HiAcademicCap className="text-5xl text-amber-400 mb-6" />
+            <h2 className="text-2xl text-white font-semibold">Learning Mode</h2>
+            <p className="mt-4 text-zinc-400">
+              Explore concepts with guided explanations and examples.
+            </p>
           </Link>
 
           <Link
@@ -37,6 +51,9 @@ export default function Mode() {
           >
             <HiCommandLine className="text-5xl text-sky-400 mb-6" />
             <h2 className="text-2xl text-white font-semibold">Sandbox Mode</h2>
+            <p className="mt-4 text-zinc-400">
+              Practice commands freely without objectives.
+            </p>
           </Link>
         </div>
       </div>
